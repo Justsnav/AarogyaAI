@@ -1,146 +1,97 @@
 import express from 'express';
-import multer from 'multer';
-import { GoogleGenAI, Type } from '@google/genai';
+import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
+import fs from 'fs';
 import { fileURLToPath } from 'url';
+import multer from 'multer';
+
+import connectDB from './config/db.js';
+import { errorHandler } from './middleware/errorHandler.js';
+
+// Route imports
+import authRoutes from './routes/authRoutes.js';
+import patientRoutes from './routes/patientRoutes.js';
+import doctorRoutes from './routes/doctorRoutes.js';
+import genomicRoutes from './routes/genomicRoutes.js';
+import medicationRoutes from './routes/medicationRoutes.js';
+import prescriptionRoutes from './routes/prescriptionRoutes.js';
+import safetyRoutes from './routes/safetyRoutes.js';
+import orderRoutes from './routes/orderRoutes.js';
+import reportRoutes from './routes/reportRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+
+// Legacy controllers for direct backwards-compatibility
+import { uploadVcf } from './controllers/genomicController.js';
+import { evaluateSafety } from './controllers/safetyController.js';
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Connect to MongoDB
+connectDB();
+
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Initialize Google Gen AI Client
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || 'dummy_key_to_prevent_crash' });
+// Multer for legacy uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 25 * 1024 * 1024 },
+});
 
-// Set up Multer for handling file uploads (memory storage)
-const upload = multer({ storage: multer.memoryStorage() });
+// Core Middlewares
+app.use(cors());
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public')));
+// Health Check API
+app.get('/api/health', (req, res) => {
+  res.json({
+    status: 'healthy',
+    service: 'AarogyaAI Pharmacogenomics Engine',
+    timestamp: new Date().toISOString(),
+    version: '2.0.0',
+  });
+});
 
-// Simple VCF Parser function to extract Genotype/Impact
-function parseVCF(vcfContent) {
-  const lines = vcfContent.split('\n');
-  const variants = [];
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/patients', patientRoutes);
+app.use('/api/doctors', doctorRoutes);
+app.use('/api/genomics', genomicRoutes);
+app.use('/api/medications', medicationRoutes);
+app.use('/api/prescriptions', prescriptionRoutes);
+app.use('/api/safety', safetyRoutes);
+app.use('/api/orders', orderRoutes);
+app.use('/api/reports', reportRoutes);
+app.use('/api/admin', adminRoutes);
 
-  for (const line of lines) {
-    if (line.trim() === '' || line.startsWith('#')) continue;
-    
-    const parts = line.split('\t');
-    if (parts.length < 8) continue;
+// Legacy direct endpoints for seamless backward compatibility
+app.post('/api/upload-vcf', upload.single('vcfFile'), uploadVcf);
+app.post('/api/check-safety', evaluateSafety);
 
-    const infoField = parts[7];
-    const infoParts = infoField.split(';');
-    
-    let gene = null;
-    let star = null;
+// Static file serving: Check for frontend/dist first, fallback to public/
+const frontendDistPath = path.join(__dirname, 'frontend', 'dist');
+const publicPath = path.join(__dirname, 'public');
 
-    for (const info of infoParts) {
-      if (info.startsWith('GENE=')) gene = info.split('=')[1];
-      if (info.startsWith('STAR=')) star = info.split('=')[1];
-    }
-
-    if (gene && star) {
-      variants.push(`${gene} ${star}`);
-    }
-  }
-
-  if (variants.length === 0) {
-    return {
-      genotype: "Unknown",
-      impact: "No significant variants detected in the uploaded file."
-    };
-  }
-
-  return {
-    genotype: variants.join(', '),
-    impact: `Detected ${variants.length} variant(s) impacting drug metabolism.`
-  };
+if (fs.existsSync(frontendDistPath)) {
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.url.startsWith('/api')) return next();
+    res.sendFile(path.join(frontendDistPath, 'index.html'));
+  });
+} else {
+  app.use(express.static(publicPath));
 }
 
-// POST endpoint to handle VCF upload
-app.post('/api/upload-vcf', upload.single('vcfFile'), (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ success: false, error: 'No file uploaded' });
-    }
-
-    const vcfContent = req.file.buffer.toString('utf-8');
-    const profile = parseVCF(vcfContent);
-
-    res.json({
-      success: true,
-      profile: profile
-    });
-  } catch (error) {
-    console.error('Error processing VCF:', error);
-    res.status(500).json({ success: false, error: 'Failed to process VCF file' });
-  }
-});
-
-// POST endpoint to check safety using Gemini
-app.post('/api/check-safety', async (req, res) => {
-  const { genotype, requestedMedication } = req.body;
-
-  if (!genotype || !requestedMedication) {
-    return res.status(400).json({ error: 'Genotype and requestedMedication are required.' });
-  }
-
-  const prompt = `
-    A patient with the following genotype profile is attempting to purchase a medication.
-    Genotype: ${genotype}
-    Requested Medication: ${requestedMedication}
-
-    Evaluate the pharmacogenomic safety of this combination. 
-    Provide a biologically accurate assessment of whether this drug is safe to use given their genotype.
-    Determine the risk level and recommend a specialist if the purchase should not proceed.
-  `;
-
-  try {
-    const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: prompt,
-      config: {
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            allowPurchase: { 
-              type: Type.BOOLEAN,
-              description: "True if the medication is safe for this genotype, false otherwise."
-            },
-            riskLevel: { 
-              type: Type.STRING,
-              enum: ["Low", "Medium", "High", "Critical"],
-              description: "The level of risk associated with this drug-gene interaction."
-            },
-            antiGravityReason: { 
-              type: Type.STRING,
-              description: "Clear biological explanation of the drug-gene conflict context or safety confirmation."
-            },
-            recommendedSpecialist: { 
-              type: Type.STRING,
-              description: "Type of medical doctor to consult, e.g., 'Cardiologist', 'Pharmacogeneticist', 'General Practitioner'."
-            }
-          },
-          required: ['allowPurchase', 'riskLevel', 'antiGravityReason', 'recommendedSpecialist']
-        }
-      }
-    });
-
-    const result = JSON.parse(response.text);
-    res.json(result);
-
-  } catch (error) {
-    console.error('Error calling Gemini API:', error);
-    res.status(500).json({ error: 'Failed to evaluate medication safety.' });
-  }
-});
+// Centralized Error Handling Middleware
+app.use(errorHandler);
 
 app.listen(port, () => {
-  console.log(`Pharmacogenomics Smart Pharmacy running on http://localhost:${port}`);
+  console.log(`🚀 AarogyaAI PGx Smart Health Server running on http://localhost:${port}`);
 });
+
+export default app;
