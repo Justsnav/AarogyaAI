@@ -20,6 +20,7 @@ import safetyRoutes from './routes/safetyRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import mlRoutes from './routes/mlRoutes.js';
 
 // Legacy controllers for direct backwards-compatibility
 import { uploadVcf } from './controllers/genomicController.js';
@@ -68,6 +69,7 @@ app.use('/api/safety', safetyRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/reports', reportRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/ml', mlRoutes);
 
 // Legacy direct endpoints for seamless backward compatibility
 app.post('/api/upload-vcf', upload.single('vcfFile'), uploadVcf);

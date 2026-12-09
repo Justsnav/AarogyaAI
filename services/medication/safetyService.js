@@ -2,17 +2,59 @@ import { CPIC_RULES } from './cpicKnowledgeBase.js';
 import { evaluateGeminiSafety } from '../ai/geminiService.js';
 import MedicationSafetyResult from '../../models/MedicationSafetyResult.js';
 import Medication from '../../models/Medication.js';
+import { findPharmCATMedicationRecommendation } from '../genomic/pharmcatService.js';
 
 /**
  * Checks safety of a requested medication against a patient's genotype
  */
-export async function checkMedicationSafety({ patientId, genotype, requestedMedication, additionalContext = '' }) {
+export async function checkMedicationSafety({ patientId, genotype, requestedMedication, additionalContext = '', pharmcatAnalysis = null }) {
   if (!genotype || !requestedMedication) {
     throw new Error('Genotype and requestedMedication are required.');
   }
 
   const normalizedMed = requestedMedication.trim().toLowerCase();
   const normalizedGenotype = genotype.toUpperCase();
+
+  const pharmcatRecommendation = pharmcatAnalysis?.pharmcatStatus === 'Complete'
+    ? findPharmCATMedicationRecommendation({ recommendations: pharmcatAnalysis.pharmcatRecommendations }, requestedMedication)
+    : null;
+
+  // When PharmCAT has an applicable drug guideline, preserve it as the source of truth.
+  if (pharmcatRecommendation) {
+    const safetyColor = pharmcatRecommendation.safetyColor;
+    const recommendationText = pharmcatRecommendation.recommendation || 'No specific prescribing recommendation was returned.';
+    const implicationText = (pharmcatRecommendation.implications || []).join(' ');
+    const finalResult = {
+      allowPurchase: safetyColor === 'green',
+      riskLevel: safetyColor === 'red' ? 'Critical' : safetyColor === 'green' ? 'Low' : 'Medium',
+      safetyColor,
+      antiGravityReason: [recommendationText, implicationText].filter(Boolean).join(' '),
+      recommendedSpecialist: 'Prescribing clinician / clinical pharmacist',
+      alternativeMedications: [],
+      cpicGuidelineApplied: `${pharmcatRecommendation.source}: ${pharmcatRecommendation.guideline || 'PharmCAT guideline'}${pharmcatRecommendation.guidelineVersion ? ` (${pharmcatRecommendation.guidelineVersion})` : ''}`,
+      evaluationEngine: 'PharmCAT',
+    };
+
+    try {
+      const savedRecord = await MedicationSafetyResult.create({
+        patient: patientId || undefined,
+        requestedMedication,
+        genotypeInput: genotype,
+        allowPurchase: finalResult.allowPurchase,
+        riskLevel: finalResult.riskLevel,
+        safetyColor,
+        antiGravityReason: finalResult.antiGravityReason,
+        recommendedSpecialist: finalResult.recommendedSpecialist,
+        cpicGuidelineApplied: finalResult.cpicGuidelineApplied,
+        alternativeMedications: [],
+        evaluationEngine: 'PharmCAT',
+      });
+      finalResult.resultId = savedRecord._id;
+    } catch (dbErr) {
+      console.warn('Could not persist MedicationSafetyResult to DB:', dbErr.message);
+    }
+    return finalResult;
+  }
 
   // 1. Check deterministic CPIC Rules Knowledge Base first
   const matchedRule = CPIC_RULES.find(rule =>
@@ -35,6 +77,7 @@ export async function checkMedicationSafety({ patientId, genotype, requestedMedi
         alternativeMedications: matchedRule.alternativeMedications,
         cpicGuidelineApplied: `${matchedRule.cpicGuidelineLevel} guideline for ${matchedRule.drugName} and ${matchedRule.gene}`,
         evaluationEngine: 'CPIC Rule Matrix',
+        safetyColor: matchedRule.riskLevel === 'Critical' || matchedRule.riskLevel === 'High' ? 'red' : 'yellow',
       };
     }
   }
@@ -67,16 +110,19 @@ export async function checkMedicationSafety({ patientId, genotype, requestedMedi
     finalResult = {
       ...geminiResult,
       evaluationEngine: 'Gemini AI',
+      safetyColor: 'unknown',
     };
   } else {
-    // Default safe fallback if no genetic conflict found
+    // No PGx conclusion is available. Keep the established order flow permissive,
+    // while clearly returning unknown rather than a green/safe interpretation.
     finalResult = {
       allowPurchase: true,
-      riskLevel: 'Low',
-      antiGravityReason: `No significant adverse pharmacogenomic interactions detected for ${requestedMedication} with profile ${genotype}. Standard clinical monitoring recommended.`,
+      riskLevel: 'Medium',
+      antiGravityReason: `No applicable guideline recommendation was found for ${requestedMedication} in the available profile. This is an unknown PGx result, not a safety clearance.`,
       recommendedSpecialist: 'General Practitioner',
       alternativeMedications: [],
       evaluationEngine: 'CPIC Rule Matrix',
+      safetyColor: 'unknown',
     };
   }
 
@@ -93,6 +139,7 @@ export async function checkMedicationSafety({ patientId, genotype, requestedMedi
       cpicGuidelineApplied: finalResult.cpicGuidelineApplied || 'CPIC Standard Evaluation',
       alternativeMedications: finalResult.alternativeMedications || [],
       evaluationEngine: finalResult.evaluationEngine,
+      safetyColor: finalResult.safetyColor || 'unknown',
     });
 
     finalResult.resultId = savedRecord._id;

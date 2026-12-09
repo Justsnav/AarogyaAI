@@ -5,7 +5,10 @@ import DoctorProfile from '../models/DoctorProfile.js';
 import { logAuditEvent } from '../middleware/audit.js';
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'aarogya_ai_super_secret_jwt_key_2026_production', {
+  if (!process.env.JWT_SECRET) {
+    throw new Error('JWT_SECRET must be configured before issuing authentication tokens.');
+  }
+  return jwt.sign({ id }, process.env.JWT_SECRET, {
     expiresIn: process.env.JWT_EXPIRE || '30d',
   });
 };

@@ -18,6 +18,7 @@ import { MedicineShopping } from './pages/patient/MedicineShopping';
 import { PrescriptionsPage } from './pages/patient/PrescriptionsPage';
 import { AppointmentsPage } from './pages/patient/AppointmentsPage';
 import { SafetyHistoryPage } from './pages/patient/SafetyHistoryPage';
+import { MlPrecisionLab } from './pages/patient/MlPrecisionLab';
 
 // Doctor Pages
 import { DoctorDashboard } from './pages/doctor/DoctorDashboard';
@@ -46,6 +47,7 @@ export default function App() {
                 <Route path="/dashboard" element={<PatientDashboard />} />
 
                 {/* Patient Routes */}
+                <Route path="/ml-lab" element={<MlPrecisionLab />} />
                 <Route path="/genomic-vault" element={<GenomicVault />} />
                 <Route path="/medicine-shopping" element={<MedicineShopping />} />
                 <Route path="/prescriptions" element={<PrescriptionsPage />} />

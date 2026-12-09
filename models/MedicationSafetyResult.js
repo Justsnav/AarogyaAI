@@ -22,6 +22,11 @@ const MedicationSafetyResultSchema = new mongoose.Schema({
     enum: ['Low', 'Medium', 'High', 'Critical'],
     required: true,
   },
+  safetyColor: {
+    type: String,
+    enum: ['red', 'yellow', 'green', 'unknown'],
+    default: 'unknown',
+  },
   antiGravityReason: {
     type: String,
     required: true,
@@ -38,7 +43,7 @@ const MedicationSafetyResultSchema = new mongoose.Schema({
   }],
   evaluationEngine: {
     type: String,
-    enum: ['CPIC Rule Matrix', 'Gemini AI', 'Hybrid PGx Engine'],
+    enum: ['CPIC Rule Matrix', 'Gemini AI', 'Hybrid PGx Engine', 'PharmCAT'],
     default: 'Hybrid PGx Engine',
   },
 }, {

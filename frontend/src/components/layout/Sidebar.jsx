@@ -14,6 +14,7 @@ import {
   Database,
   Stethoscope,
   LogOut,
+  Brain,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { Badge } from '../common/Badge';
@@ -23,6 +24,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
   const patientLinks = [
     { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+    { to: '/ml-lab', label: 'ML Precision Lab', icon: Brain },
     { to: '/genomic-vault', label: 'Genomic Vault', icon: Dna },
     { to: '/medicine-shopping', label: 'Medicine Catalog', icon: Pill },
     { to: '/prescriptions', label: 'My Prescriptions', icon: FileText },
@@ -32,6 +34,7 @@ export const Sidebar = ({ isOpen, onClose }) => {
 
   const doctorLinks = [
     { to: '/doctor/dashboard', label: 'Clinical Overview', icon: LayoutDashboard },
+    { to: '/ml-lab', label: 'ML Precision Lab', icon: Brain },
     { to: '/doctor/patients', label: 'Patient Cohort', icon: Users },
     { to: '/doctor/prescriptions/new', label: 'Issue PGx Rx', icon: Stethoscope },
     { to: '/doctor/prescriptions', label: 'Prescription Records', icon: FileText },

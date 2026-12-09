@@ -4,6 +4,7 @@ import PatientProfile from '../models/PatientProfile.js';
 import Pharmacogene from '../models/Pharmacogene.js';
 import { parseVCF } from '../services/genomic/vcfParser.js';
 import { inferDiplotypes } from '../services/genomic/diplotypeEngine.js';
+import { runPharmCAT } from '../services/genomic/pharmcatService.js';
 import { logAuditEvent } from '../middleware/audit.js';
 
 // @desc    Upload and analyze VCF file
@@ -30,8 +31,42 @@ export const uploadVcf = async (req, res, next) => {
     // 1. Parse VCF
     const parsedData = parseVCF(vcfContent);
 
-    // 2. Infer Diplotypes & Phenotypes
-    const { diplotypes, metabolizerProfile } = inferDiplotypes(parsedData.variants);
+    // PharmCAT is the primary interpretation source when configured. Keep the legacy
+    // parser output separate so a failed/unconfigured PharmCAT run is never presented as its call.
+    let pharmcat = { status: 'NotConfigured', result: null };
+    let pharmcatError = null;
+    if (process.env.PHARMCAT_DOCKER_IMAGE) {
+      try {
+        pharmcat = await runPharmCAT(vcfContent);
+      } catch (error) {
+        pharmcat = { status: 'Failed', result: null };
+        pharmcatError = error.message;
+      }
+    }
+
+    const { diplotypes: legacyDiplotypes, metabolizerProfile: legacyProfile } = inferDiplotypes(parsedData.variants);
+    const pharmcatGenes = pharmcat.result?.genes || [];
+    const diplotypes = pharmcat.status === 'Complete'
+      ? pharmcatGenes.map(gene => ({
+          gene: gene.gene,
+          diplotype: gene.diplotype || 'No call',
+          phenotype: gene.phenotype || 'Unknown',
+          activityScore: null,
+          clinicalRecommendation: gene.warnings?.join(' ') || 'PharmCAT phenotype call.',
+        }))
+      : legacyDiplotypes;
+    const metabolizerProfile = pharmcat.status === 'Complete'
+      ? Object.fromEntries(pharmcatGenes.filter(gene => gene.phenotype).map(gene => [gene.gene, gene.phenotype]))
+      : legacyProfile;
+    const genotypeSummary = pharmcat.status === 'Complete'
+      ? pharmcatGenes.filter(gene => gene.diplotype).map(gene => `${gene.gene} ${gene.diplotype}`).join(', ') || 'PharmCAT completed; no diplotype calls returned'
+      : parsedData.genotypeSummary;
+    const detectedGenes = pharmcat.status === 'Complete'
+      ? pharmcatGenes.map(gene => gene.gene)
+      : parsedData.detectedGenes;
+    const clinicalImpactSummary = pharmcat.status === 'Complete'
+      ? `PharmCAT ${pharmcat.result.version || ''} completed. Review gene calls and drug recommendations; missing or unsupported calls remain unknown.`.trim()
+      : parsedData.clinicalImpactSummary;
 
     const patientId = req.user?._id;
 
@@ -43,10 +78,17 @@ export const uploadVcf = async (req, res, next) => {
         fileName,
         fileSize,
         status: 'Analyzed',
+        pharmcatStatus: pharmcat.status,
+        pharmcatVersion: pharmcat.result?.version,
+        pharmcatDataVersion: pharmcat.result?.dataVersion,
+        pharmcatGeneratedAt: pharmcat.result?.generatedAt,
+        pharmcatGenes,
+        pharmcatRecommendations: pharmcat.result?.recommendations || [],
+        pharmcatError,
         variantsCount: parsedData.variantsCount,
-        genotypeSummary: parsedData.genotypeSummary,
-        clinicalImpactSummary: parsedData.clinicalImpactSummary,
-        detectedGenes: parsedData.detectedGenes,
+        genotypeSummary,
+        clinicalImpactSummary,
+        detectedGenes,
         variants: parsedData.variants,
         diplotypes,
         rawSnippet: vcfContent.substring(0, 1000),
@@ -75,7 +117,7 @@ export const uploadVcf = async (req, res, next) => {
         { user: patientId },
         {
           activeVcfAnalysis: savedAnalysis._id,
-          genotypeSummary: parsedData.genotypeSummary,
+          genotypeSummary,
           metabolizerProfile,
         },
         { upsert: true, new: true }
@@ -87,7 +129,7 @@ export const uploadVcf = async (req, res, next) => {
         resourceType: 'VCFAnalysis',
         resourceId: savedAnalysis._id,
         req,
-        details: { variantsCount: parsedData.variantsCount, detectedGenes: parsedData.detectedGenes },
+        details: { variantsCount: parsedData.variantsCount, detectedGenes, pharmcatStatus: pharmcat.status },
       });
     }
 
@@ -96,18 +138,23 @@ export const uploadVcf = async (req, res, next) => {
       success: true,
       message: 'VCF file successfully processed and analyzed.',
       profile: {
-        genotype: parsedData.genotypeSummary,
-        impact: parsedData.clinicalImpactSummary,
+        genotype: genotypeSummary,
+        impact: clinicalImpactSummary,
       },
       data: {
         analysisId: savedAnalysis?._id,
-        genotypeSummary: parsedData.genotypeSummary,
-        clinicalImpactSummary: parsedData.clinicalImpactSummary,
+        genotypeSummary,
+        clinicalImpactSummary,
         variantsCount: parsedData.variantsCount,
-        detectedGenes: parsedData.detectedGenes,
+        detectedGenes,
         variants: parsedData.variants,
         diplotypes,
         metabolizerProfile,
+        pharmcatStatus: pharmcat.status,
+        pharmcatVersion: pharmcat.result?.version || null,
+        pharmcatGenes,
+        pharmcatRecommendations: pharmcat.result?.recommendations || [],
+        pharmcatError,
       },
     });
   } catch (error) {

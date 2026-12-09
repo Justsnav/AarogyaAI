@@ -51,8 +51,12 @@ export const SafetyHistoryPage = () => {
                       </div>
                     </div>
 
-                    <Badge variant={log.allowPurchase ? 'safe' : 'critical'} size="md">
-                      {log.allowPurchase ? 'Purchase Cleared' : `${log.riskLevel} Risk Intercept`}
+                    <Badge
+                      variant={log.safetyColor === 'red' ? 'critical' : log.safetyColor === 'yellow' ? 'warning' : log.safetyColor === 'green' ? 'safe' : 'neutral'}
+                      size="md"
+                      dot
+                    >
+                      {(log.safetyColor || 'unknown').toUpperCase()} PGx
                     </Badge>
                   </div>
 

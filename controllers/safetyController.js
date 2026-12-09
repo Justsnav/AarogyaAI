@@ -1,6 +1,7 @@
 import { checkMedicationSafety } from '../services/medication/safetyService.js';
 import MedicationSafetyResult from '../models/MedicationSafetyResult.js';
 import PatientProfile from '../models/PatientProfile.js';
+import VCFAnalysis from '../models/VCFAnalysis.js';
 import { logAuditEvent } from '../middleware/audit.js';
 
 // @desc    Evaluate medication pharmacogenomic safety
@@ -11,10 +12,14 @@ export const evaluateSafety = async (req, res, next) => {
     let { genotype, requestedMedication, additionalContext, patientId } = req.body;
 
     // If user is authenticated and genotype not explicitly provided in body, load from patient profile
-    if (!genotype && req.user) {
+    let pharmcatAnalysis = null;
+    if (req.user) {
       const profile = await PatientProfile.findOne({ user: req.user._id });
       if (profile && profile.genotypeSummary && profile.genotypeSummary !== 'No genomic profile uploaded yet') {
-        genotype = profile.genotypeSummary;
+        if (profile.activeVcfAnalysis) {
+          pharmcatAnalysis = await VCFAnalysis.findById(profile.activeVcfAnalysis).lean();
+        }
+        if (!genotype || pharmcatAnalysis?.pharmcatStatus === 'Complete') genotype = profile.genotypeSummary;
       }
     }
 
@@ -39,6 +44,7 @@ export const evaluateSafety = async (req, res, next) => {
       genotype,
       requestedMedication,
       additionalContext,
+      pharmcatAnalysis,
     });
 
     if (req.user) {
@@ -66,6 +72,7 @@ export const evaluateSafety = async (req, res, next) => {
       recommendedSpecialist: safetyResult.recommendedSpecialist,
       alternativeMedications: safetyResult.alternativeMedications || [],
       cpicGuidelineApplied: safetyResult.cpicGuidelineApplied,
+      safetyColor: safetyResult.safetyColor,
       data: safetyResult,
     });
   } catch (error) {

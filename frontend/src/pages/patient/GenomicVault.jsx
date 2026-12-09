@@ -117,6 +117,33 @@ export const GenomicVault = () => {
             {analysis.clinicalImpactSummary || 'Genomic analysis complete.'}
           </Alert>
 
+          {analysis.pharmcatStatus === 'Complete' && (
+            <Alert type="info" title={`PharmCAT report${analysis.pharmcatVersion ? ` · ${analysis.pharmcatVersion}` : ''}`}>
+              PharmCAT produced the gene calls and guideline-based drug recommendations below. Traffic-light labels summarize recommendation wording; unknown means the result could not be safely categorized or the data/guideline was unavailable.
+            </Alert>
+          )}
+
+          {analysis.pharmcatStatus === 'Complete' && analysis.pharmcatRecommendations?.length > 0 && (
+            <Card>
+              <CardHeader title="PharmCAT drug recommendations" subtitle="Recommendations are specific to your reported genotype; unknown is not a safety clearance." />
+              <CardContent className="p-0 sm:p-6 space-y-3">
+                {analysis.pharmcatRecommendations.slice(0, 12).map((item, idx) => {
+                  const variant = item.safetyColor === 'red' ? 'critical' : item.safetyColor === 'yellow' ? 'warning' : item.safetyColor === 'green' ? 'safe' : 'neutral';
+                  return (
+                    <div key={`${item.drug}-${idx}`} className="p-4 rounded-xl border border-slate-200 bg-white space-y-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-bold text-slate-900 capitalize">{item.drug}</span>
+                        <Badge variant={variant} size="sm" dot>{(item.safetyColor || 'unknown').toUpperCase()}</Badge>
+                      </div>
+                      <p className="text-sm text-slate-700">{item.recommendation || 'No specific recommendation returned for this call.'}</p>
+                      <p className="text-xs text-slate-500">{item.source}: {item.guideline}{item.guidelineVersion ? ` · ${item.guidelineVersion}` : ''}</p>
+                    </div>
+                  );
+                })}
+              </CardContent>
+            </Card>
+          )}
+
           {/* Diplotype / Metabolizer Status Panel */}
           {diplotypes.length > 0 && (
             <Card>

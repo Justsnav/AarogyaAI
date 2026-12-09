@@ -19,6 +19,7 @@ export const SafetyInterceptModal = ({
     recommendedSpecialist = 'Pharmacogeneticist',
     alternativeMedications = [],
     cpicGuidelineApplied,
+    safetyColor = 'unknown',
   } = data;
 
   const drugName = requestedMedication || medication || 'Requested Medication';
@@ -42,14 +43,14 @@ export const SafetyInterceptModal = ({
           <div className="mx-auto w-16 h-16 rounded-2xl bg-rose-100/80 border border-rose-200 flex items-center justify-center text-rose-600 shadow-inner mb-3">
             <ShieldAlert className="w-9 h-9" />
           </div>
-          <Badge variant="critical" size="lg" className="mb-2">
-            {riskLevel.toUpperCase()} PHARMACOGENOMIC RISK
+          <Badge variant={safetyColor === 'red' ? 'critical' : safetyColor === 'yellow' ? 'warning' : 'neutral'} size="lg" className="mb-2">
+            {safetyColor.toUpperCase()} PGx GUIDANCE
           </Badge>
           <h3 className="text-2xl font-black text-rose-950 tracking-tight">
             Safety Shield Intercept
           </h3>
           <p className="text-xs sm:text-sm text-rose-700 font-medium mt-1">
-            Purchase Blocked: Adverse Genetic Mismatch Detected
+            {safetyColor === 'red' ? 'High concern flagged by the pharmacogenomic guidance' : 'Review this pharmacogenomic recommendation with your clinician'}
           </p>
         </div>
 
@@ -73,7 +74,7 @@ export const SafetyInterceptModal = ({
 
           {cpicGuidelineApplied && (
             <div className="text-xs text-slate-500 font-mono bg-teal-50/50 p-2.5 rounded-lg border border-teal-100">
-              <span className="font-semibold text-teal-800">CPIC Standard:</span> {cpicGuidelineApplied}
+              <span className="font-semibold text-teal-800">Guideline source:</span> {cpicGuidelineApplied}
             </div>
           )}
 
