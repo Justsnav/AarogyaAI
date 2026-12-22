@@ -16,8 +16,10 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { mlService } from '../../services/mlService';
+import { useMedicines } from '../../hooks/useMedicines';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Input, Select } from '../../components/common/Input';
@@ -26,6 +28,7 @@ import { Tabs } from '../../components/common/Tabs';
 
 export const MlPrecisionLab = () => {
   const { profile, user } = useAuth();
+  const { medicines } = useMedicines();
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState('adr');
@@ -39,6 +42,7 @@ export const MlPrecisionLab = () => {
     gender: 'Male',
   });
   const [adrResult, setAdrResult] = useState(null);
+  const [touchedGenotype, setTouchedGenotype] = useState(false);
   const [adrLoading, setAdrLoading] = useState(false);
 
   // Warfarin Dose Regressor State
@@ -55,9 +59,17 @@ export const MlPrecisionLab = () => {
   const [doseLoading, setDoseLoading] = useState(false);
 
   useEffect(() => {
-    handleRunAdrPrediction();
     handleRunDosePrediction();
   }, []);
+
+  // The profile arrives after the first render, so fill the genotype in once it does.
+  useEffect(() => {
+    const summary = profile?.genotypeSummary;
+    if (!summary || touchedGenotype) return;
+    const form = { ...adrForm, genotype: summary };
+    setAdrForm(form);
+    handleRunAdrPrediction(form);
+  }, [profile?.genotypeSummary]);
 
   const handleRunAdrPrediction = async (customForm) => {
     const payload = customForm || adrForm;
@@ -65,7 +77,6 @@ export const MlPrecisionLab = () => {
     try {
       const res = await mlService.predictAdrRisk(payload);
       setAdrResult(res.data);
-      showToast('ML Risk Assessment calculated!', 'success');
     } catch (err) {
       showToast(err.message || 'ADR prediction failed', 'error');
     } finally {
@@ -79,7 +90,6 @@ export const MlPrecisionLab = () => {
     try {
       const res = await mlService.predictDose(payload);
       setDoseResult(res.data);
-      showToast('IWPC Genomic Dosage calculated!', 'success');
     } catch (err) {
       showToast(err.message || 'Dosage calculation failed', 'error');
     } finally {
@@ -92,36 +102,36 @@ export const MlPrecisionLab = () => {
     if (type === 'high_risk') {
       const updated = {
         requestedMedication: 'Clopidogrel',
-        genotype: 'CYP2C19 *2/*2',
+        genotype: 'CYP2C19 *2/*2, CYP2D6 *1/*1',
         age: 68,
         weight: 62,
         gender: 'Male',
       };
       setAdrForm(updated);
       handleRunAdrPrediction(updated);
-      showToast('Loaded Scenario: High Risk Genetic Conflict (Clopidogrel)', 'info');
+      showToast('Example loaded: high risk', 'info');
     } else if (type === 'safe') {
       const updated = {
-        requestedMedication: 'Aspirin',
-        genotype: 'CYP2C19 *1/*1',
+        requestedMedication: 'Omeprazole',
+        genotype: 'CYP2C19 *1/*1, CYP2D6 *1/*1',
         age: 38,
         weight: 75,
         gender: 'Female',
       };
       setAdrForm(updated);
       handleRunAdrPrediction(updated);
-      showToast('Loaded Scenario: Safe / Normal Metabolism (Aspirin)', 'success');
+      showToast('Example loaded: normal genes', 'success');
     } else if (type === 'statin_risk') {
       const updated = {
         requestedMedication: 'Simvastatin',
-        genotype: 'SLCO1B1 *5/*5',
+        genotype: 'SLCO1B1 *5/*5, CYP2C19 *1/*1',
         age: 72,
         weight: 60,
         gender: 'Male',
       };
       setAdrForm(updated);
       handleRunAdrPrediction(updated);
-      showToast('Loaded Scenario: Statin Muscle Toxicity Risk (Simvastatin)', 'warning');
+      showToast('Example loaded: statin muscle risk', 'warning');
     } else if (type === 'my_profile') {
       const updated = {
         requestedMedication: 'Clopidogrel',
@@ -132,7 +142,7 @@ export const MlPrecisionLab = () => {
       };
       setAdrForm(updated);
       handleRunAdrPrediction(updated);
-      showToast('Loaded Genetic Profile from your Genomic Vault!', 'success');
+      showToast('Your own DNA profile loaded', 'success');
     }
   };
 
@@ -167,28 +177,16 @@ export const MlPrecisionLab = () => {
   };
 
   const tabs = [
-    { id: 'adr', label: '1-Click Drug Safety Scanner', icon: Brain },
-    { id: 'dose', label: 'Precision Dosage Calculator', icon: Scale },
+    { id: 'adr', label: 'Medicine risk', icon: Brain },
+    { id: 'dose', label: 'Warfarin dose', icon: Scale },
   ];
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Page Header Banner */}
-      <div className="bg-gradient-to-r from-teal-900 via-slate-900 to-indigo-950 rounded-3xl p-6 sm:p-10 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-10 -mr-10 w-72 h-72 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/20 text-teal-300 text-xs font-semibold backdrop-blur-sm border border-teal-400/30 mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
-            AI & Machine Learning Precision Suite
-          </div>
-          <h1 className="text-3xl sm:text-4xl font-black tracking-tight">
-            AI-Powered Drug Safety & Dosage Lab
-          </h1>
-          <p className="text-teal-100/80 text-sm sm:text-base mt-2 leading-relaxed">
-            Test how different medications interact with DNA in real time using our Random Forest ML Model ($94.2\%$ Accuracy) and International Dosage Equations.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Risk and dose lab"
+        description="Try a medicine with a DNA profile to see the predicted risk, or estimate a warfarin dose."
+      />
 
       {/* Tabs Navigation */}
       <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
@@ -200,7 +198,7 @@ export const MlPrecisionLab = () => {
           <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
               <Zap className="w-4 h-4 text-amber-500" />
-              1-Click Demo Scenarios (No Medical Knowledge Needed)
+              Try an example
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <button
@@ -209,10 +207,10 @@ export const MlPrecisionLab = () => {
                 className="p-3.5 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-100/70 text-left transition-all group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-rose-900">🔴 High-Risk Conflict</span>
+                  <span className="text-xs font-bold text-rose-900">High risk</span>
                   <ArrowRight className="w-3.5 h-3.5 text-rose-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <p className="text-[11px] text-rose-700 mt-1">Clopidogrel + CYP2C19 *2/*2 (Heart Drug Blocked)</p>
+                <p className="text-sm text-rose-700 mt-1">Clopidogrel with CYP2C19 *2/*2</p>
               </button>
 
               <button
@@ -221,10 +219,10 @@ export const MlPrecisionLab = () => {
                 className="p-3.5 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/70 text-left transition-all group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-900">🟢 Safe Medicine</span>
+                  <span className="text-xs font-bold text-emerald-900">Normal genes</span>
                   <ArrowRight className="w-3.5 h-3.5 text-emerald-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <p className="text-[11px] text-emerald-700 mt-1">Aspirin + Normal Genes (100% Safe)</p>
+                <p className="text-sm text-emerald-700 mt-1">Omeprazole with normal genes</p>
               </button>
 
               <button
@@ -233,10 +231,10 @@ export const MlPrecisionLab = () => {
                 className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 hover:bg-amber-100/70 text-left transition-all group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-amber-900">🟡 Muscle Risk (Statin)</span>
+                  <span className="text-xs font-bold text-amber-900">Statin muscle risk</span>
                   <ArrowRight className="w-3.5 h-3.5 text-amber-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <p className="text-[11px] text-amber-700 mt-1">Simvastatin + SLCO1B1 *5/*5 (High Exposure)</p>
+                <p className="text-sm text-amber-700 mt-1">Simvastatin with SLCO1B1 *5/*5</p>
               </button>
 
               <button
@@ -245,10 +243,10 @@ export const MlPrecisionLab = () => {
                 className="p-3.5 rounded-xl border border-teal-200 bg-teal-50/50 hover:bg-teal-100/70 text-left transition-all group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-teal-900">⚡ Use My Uploaded DNA</span>
+                  <span className="text-xs font-bold text-teal-900">My DNA</span>
                   <ArrowRight className="w-3.5 h-3.5 text-teal-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
-                <p className="text-[11px] text-teal-700 mt-1">Auto-load from Genomic Vault VCF</p>
+                <p className="text-sm text-teal-700 mt-1">From your DNA report</p>
               </button>
             </div>
           </div>
@@ -258,42 +256,43 @@ export const MlPrecisionLab = () => {
             <div className="lg:col-span-5">
               <Card className="shadow-md">
                 <CardHeader
-                  title="Customize Test Inputs"
-                  subtitle="Select any medicine to run real-time ML prediction"
+                  title="Test inputs"
+                  subtitle="Pick any medicine from the catalogue"
                 />
                 <CardContent className="p-6">
                   <form onSubmit={(e) => { e.preventDefault(); handleRunAdrPrediction(); }} className="space-y-4">
                     <Select
-                      label="Select Medicine to Test"
+                      label="Medicine"
                       value={adrForm.requestedMedication}
                       onChange={(e) => setAdrForm({ ...adrForm, requestedMedication: e.target.value })}
                     >
-                      <option value="Clopidogrel">Clopidogrel (Heart / Blood Thinner)</option>
-                      <option value="Codeine">Codeine / Tramadol (Pain Relief)</option>
-                      <option value="Simvastatin">Simvastatin (Cholesterol Statin)</option>
-                      <option value="Warfarin">Warfarin (Anticoagulant)</option>
-                      <option value="Azathioprine">Azathioprine (Immunosuppressant)</option>
-                      <option value="Fluorouracil">5-Fluorouracil (Cancer Therapy)</option>
-                      <option value="Omeprazole">Omeprazole (Acid Reflux / GERD)</option>
-                      <option value="Aspirin">Aspirin (General Pain / Heart)</option>
+                      {medicines.map((med) => (
+                        <option key={med._id} value={med.name}>
+                          {med.name} {med.standardStrength}
+                          {med.primaryGenes?.length > 0 ? ` — ${med.primaryGenes.join(', ')}` : ''}
+                        </option>
+                      ))}
                     </Select>
 
                     <Input
-                      label="DNA / Gene Profile"
+                      label="DNA profile"
                       value={adrForm.genotype}
-                      onChange={(e) => setAdrForm({ ...adrForm, genotype: e.target.value })}
-                      helperText="Click any preset above or keep as auto-filled"
+                      onChange={(e) => {
+                        setTouchedGenotype(true);
+                        setAdrForm({ ...adrForm, genotype: e.target.value });
+                      }}
+                      helperText="Taken from your DNA report. Edit it to try another profile."
                     />
 
                     <div className="grid grid-cols-2 gap-4">
                       <Input
-                        label="Patient Age"
+                        label="Age"
                         type="number"
                         value={adrForm.age}
                         onChange={(e) => setAdrForm({ ...adrForm, age: parseInt(e.target.value, 10) || 0 })}
                       />
                       <Input
-                        label="Body Weight (kg)"
+                        label="Weight (kg)"
                         type="number"
                         value={adrForm.weight}
                         onChange={(e) => setAdrForm({ ...adrForm, weight: parseFloat(e.target.value) || 0 })}
@@ -308,7 +307,7 @@ export const MlPrecisionLab = () => {
                       className="w-full shadow-md mt-2"
                       icon={Brain}
                     >
-                      Calculate ML Safety Score
+                      Check this medicine
                     </Button>
                   </form>
                 </CardContent>
@@ -322,61 +321,72 @@ export const MlPrecisionLab = () => {
                   {/* Score & Gauge Card */}
                   <Card className="border-teal-100 shadow-md">
                     <CardHeader
-                      title="AI Risk Prediction Result"
+                      title="Result"
                       subtitle={adrResult.model}
                       action={
-                        <Badge variant="teal" size="sm">
-                          Model Accuracy: {adrResult.modelAccuracy}
-                        </Badge>
+                        adrResult.covered ? (
+                          <Badge variant="teal" size="sm">
+                            Model Accuracy: {adrResult.modelAccuracy}
+                          </Badge>
+                        ) : null
                       }
                     />
                     <CardContent className="p-6 sm:p-8 space-y-6">
                       <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-100">
                         <div>
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                            Adverse Hazard Probability
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                            Chance of a bad reaction
                           </span>
                           <div className="text-5xl font-black text-slate-900 mt-1 flex items-baseline gap-2">
-                            {adrResult.adrProbability}%
-                            <span className="text-sm font-semibold text-slate-500">Hazard Score</span>
+                            {adrResult.covered ? `${adrResult.adrProbability}%` : 'Not known'}
                           </div>
                         </div>
 
                         <div className="text-center sm:text-right">
-                          <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                            Safety Status
+                          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">
+                            Result
                           </span>
                           <Badge variant={adrResult.badgeVariant} size="lg" dot>
-                            {adrResult.riskTier.toUpperCase()} RISK
+                            {adrResult.covered ? `${adrResult.riskTier} risk` : 'No gene guidance'}
                           </Badge>
                         </div>
                       </div>
 
                       {/* Plain-English Meaning Card for Patients & Non-Technical Evaluators */}
-                      <div className={`p-5 rounded-2xl border ${
-                        adrResult.riskTier === 'Critical' || adrResult.riskTier === 'High'
-                          ? 'bg-rose-50/70 border-rose-200 text-rose-950'
-                          : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
-                      }`}>
+                      <div
+                        className={`p-5 rounded-2xl border ${
+                          !adrResult.covered
+                            ? 'bg-slate-50 border-slate-200 text-slate-900'
+                            : adrResult.riskTier === 'Critical' || adrResult.riskTier === 'High'
+                            ? 'bg-rose-50/70 border-rose-200 text-rose-950'
+                            : 'bg-emerald-50/70 border-emerald-200 text-emerald-950'
+                        }`}
+                      >
                         <div className="flex items-center gap-2 font-bold text-sm mb-1">
-                          {adrResult.riskTier === 'Critical' || adrResult.riskTier === 'High' ? (
+                          {!adrResult.covered ? (
+                            <HelpCircle className="w-5 h-5 text-slate-500" />
+                          ) : adrResult.riskTier === 'Critical' || adrResult.riskTier === 'High' ? (
                             <ShieldAlert className="w-5 h-5 text-rose-600" />
                           ) : (
                             <CheckCircle2 className="w-5 h-5 text-emerald-600" />
                           )}
-                          What this means in simple words:
+                          What this means
                         </div>
-                        <p className="text-xs sm:text-sm leading-relaxed font-medium mt-1">
-                          {adrResult.riskTier === 'Critical' || adrResult.riskTier === 'High'
-                            ? `Your DNA cannot process ${adrForm.requestedMedication} effectively. Taking standard doses poses a severe risk. The AI system recommends asking your physician about safer alternative options.`
-                            : `Your body can clear and process ${adrForm.requestedMedication} normally. There are no dangerous genetic conflicts detected.`}
+                        <p className="text-sm leading-relaxed font-medium mt-1">
+                          {!adrResult.covered
+                            ? `${adrResult.recommendation} This is not a safety clearance.`
+                            : adrResult.riskTier === 'Critical' || adrResult.riskTier === 'High'
+                            ? `This DNA profile does not process ${adrForm.requestedMedication} normally, so a standard dose carries a real risk. Ask a doctor about alternatives.`
+                            : /normal metabolizer|no gene/i.test(adrResult.primaryDriver || '')
+                            ? `This DNA profile processes ${adrForm.requestedMedication} normally. No gene conflict was found.`
+                            : `This DNA profile does not handle ${adrForm.requestedMedication} in the usual way (${adrResult.primaryDriver}). It can usually still be taken, but a doctor may want to watch the response or adjust the dose.`}
                         </p>
                       </div>
 
                       {/* Clinical AI Guidance */}
                       <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                          Clinical AI Decision Guidance
+                        <span className="text-sm font-bold uppercase tracking-wider text-slate-500">
+                          Advice
                         </span>
                         <p className="text-sm text-slate-800 font-medium mt-0.5 leading-relaxed">
                           {adrResult.recommendation}
@@ -388,14 +398,14 @@ export const MlPrecisionLab = () => {
                   {/* Feature Importance Attribution Breakdown */}
                   <Card>
                     <CardHeader
-                      title="Why Did The AI Give This Score?"
-                      subtitle="Breakdown of factors that influenced the prediction"
+                      title="What the genes showed"
+                      subtitle="Each gene checked for this medicine"
                     />
                     <CardContent className="p-6 space-y-3">
                       {adrResult.featureContributions?.map((f, i) => (
-                        <div key={i} className="flex justify-between items-center p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+                        <div key={i} className="flex justify-between items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100 text-sm">
                           <span className="font-semibold text-slate-800">{f.feature}</span>
-                          <span className="font-mono font-bold text-teal-700 bg-white px-2.5 py-1 rounded-md border border-slate-200">
+                          <span className="flex-shrink-0 font-mono font-bold text-teal-700 bg-white px-2.5 py-1 rounded-md border border-slate-200">
                             {f.impact}
                           </span>
                         </div>
@@ -416,7 +426,7 @@ export const MlPrecisionLab = () => {
           <div className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-500">
               <Zap className="w-4 h-4 text-amber-500" />
-              1-Click Dosage Demos
+              Try an example
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <button
@@ -425,7 +435,7 @@ export const MlPrecisionLab = () => {
                 className="p-4 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-100/70 text-left transition-all group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-rose-900">🔴 Sensitive Patient (High Bleeding Risk)</span>
+                  <span className="text-xs font-bold text-rose-900">Sensitive Patient (High Bleeding Risk)</span>
                   <ArrowRight className="w-4 h-4 text-rose-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <p className="text-xs text-rose-700 mt-1">
@@ -439,7 +449,7 @@ export const MlPrecisionLab = () => {
                 className="p-4 rounded-xl border border-emerald-200 bg-emerald-50/50 hover:bg-emerald-100/70 text-left transition-all group"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-900">🟢 Normal Clearance Patient</span>
+                  <span className="text-xs font-bold text-emerald-900">Normal Clearance Patient</span>
                   <ArrowRight className="w-4 h-4 text-emerald-500 group-hover:translate-x-0.5 transition-transform" />
                 </div>
                 <p className="text-xs text-emerald-700 mt-1">

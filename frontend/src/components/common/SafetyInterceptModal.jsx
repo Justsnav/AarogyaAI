@@ -36,6 +36,7 @@ export const SafetyInterceptModal = ({
         <div className="bg-rose-50 border-b border-rose-100 p-6 sm:p-8 text-center relative">
           <button
             onClick={onClose}
+            aria-label="Close"
             className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 rounded-full p-1 hover:bg-white/60 transition-colors"
           >
             <X className="w-5 h-5" />
@@ -44,28 +45,22 @@ export const SafetyInterceptModal = ({
             <ShieldAlert className="w-9 h-9" />
           </div>
           <Badge variant={safetyColor === 'red' ? 'critical' : safetyColor === 'yellow' ? 'warning' : 'neutral'} size="lg" className="mb-2">
-            {safetyColor.toUpperCase()} PGx GUIDANCE
+            {safetyColor === 'red' ? 'High risk' : safetyColor === 'yellow' ? 'Caution' : 'Not cleared'}
           </Badge>
           <h3 className="text-2xl font-black text-rose-950 tracking-tight">
-            Safety Shield Intercept
+            {drugName} was not added
           </h3>
           <p className="text-xs sm:text-sm text-rose-700 font-medium mt-1">
-            {safetyColor === 'red' ? 'High concern flagged by the pharmacogenomic guidance' : 'Review this pharmacogenomic recommendation with your clinician'}
+            {safetyColor === 'red' ? 'Your genes suggest this medicine may not be right for you' : 'Ask your doctor before taking this medicine'}
           </p>
         </div>
 
         {/* Intercept Body */}
         <div className="p-6 sm:p-8 space-y-5">
-          <div>
-            <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-              Target Medication
-            </span>
-            <div className="text-xl font-extrabold text-slate-900 mt-0.5">{drugName}</div>
-          </div>
 
           <div>
-            <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-              Biological Conflict & Clinical Reason
+            <span className="text-base font-semibold text-slate-900">
+              Why
             </span>
             <div className="mt-1.5 p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700 leading-relaxed font-medium">
               {antiGravityReason || 'Loss-of-function allele detected leading to severe adverse drug reactions or therapeutic failure.'}
@@ -80,8 +75,8 @@ export const SafetyInterceptModal = ({
 
           {alternativeMedications && alternativeMedications.length > 0 && (
             <div>
-              <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
-                Safer PGx Alternatives
+              <span className="text-base font-semibold text-slate-900">
+                Alternatives to ask your doctor about
               </span>
               <div className="mt-1.5 flex flex-wrap gap-2">
                 {alternativeMedications.map((alt, i) => (
@@ -102,11 +97,11 @@ export const SafetyInterceptModal = ({
               className="flex-1"
               onClick={onClose}
             >
-              Cancel Order
+              Close
             </Button>
             <Button
               variant="primary"
-              className="flex-1 bg-rose-600 hover:bg-rose-700 focus:ring-rose-500"
+              className="flex-1 "
               icon={UserCheck}
               onClick={() => {
                 onClose();

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Calendar, UserCheck, Clock, FileText, CheckCircle2 } from 'lucide-react';
 import { useToast } from '../../context/ToastContext';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Input, Select } from '../../components/common/Input';
@@ -25,17 +26,10 @@ export const AppointmentsPage = () => {
 
   return (
     <div className="max-w-3xl mx-auto space-y-8 animate-fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100">
-            <Calendar className="w-7 h-7" />
-          </div>
-          Clinical Consultation Booking
-        </h1>
-        <p className="text-slate-500 text-sm mt-1">
-          Schedule a personalized session with a certified clinical pharmacogeneticist or cardiologist.
-        </p>
-      </div>
+      <PageHeader
+        title="Book a doctor"
+        description="Ask for a consultation about your medicines or DNA results."
+      />
 
       <Card className="shadow-lg">
         <CardContent className="p-6 sm:p-8">

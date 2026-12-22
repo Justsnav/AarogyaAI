@@ -1,11 +1,17 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Dna, Lock, Mail, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, ArrowRight, UserRound, Stethoscope, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../context/ToastContext';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
-import { Card, CardContent } from '../../components/common/Card';
+import { AuthLayout } from '../../components/auth/AuthLayout';
+
+const DEMO_ACCOUNTS = [
+  { label: 'Patient', email: 'patient@aarogya.ai', icon: UserRound },
+  { label: 'Doctor', email: 'doctor@aarogya.ai', icon: Stethoscope },
+  { label: 'Admin', email: 'admin@aarogya.ai', icon: ShieldCheck },
+];
 
 export const Login = () => {
   const [email, setEmail] = useState('patient@aarogya.ai');
@@ -38,94 +44,71 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="mx-auto w-14 h-14 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-lg shadow-teal-600/30 mb-4">
-          <Dna className="w-8 h-8" />
-        </div>
-        <h2 className="text-3xl font-black text-slate-900 tracking-tight">
-          Aarogya<span className="text-teal-600">AI</span>
-        </h2>
-        <p className="mt-1 text-sm text-slate-500 font-medium">
-          Pharmacogenomics Smart Healthcare Platform
-        </p>
-      </div>
+    <AuthLayout title="Sign in" subtitle="Pharmacogenomics Smart Healthcare Platform">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Input
+          label="Email Address"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          icon={Mail}
+          placeholder="you@example.com"
+        />
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4">
-        <Card className="shadow-xl shadow-slate-200/50">
-          <CardContent className="p-8">
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <Input
-                label="Email Address"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                icon={Mail}
-                placeholder="you@example.com"
-              />
+        <Input
+          label="Password"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          icon={Lock}
+          placeholder="••••••••"
+        />
 
-              <Input
-                label="Password"
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                icon={Lock}
-                placeholder="••••••••"
-              />
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          loading={loading}
+          className="w-full"
+          icon={ArrowRight}
+        >
+          Sign In
+        </Button>
+      </form>
 
-              <Button
-                type="submit"
-                variant="primary"
-                size="lg"
-                loading={loading}
-                className="w-full shadow-md"
-                icon={ArrowRight}
+      <div className="mt-8 border-t border-slate-200 pt-6">
+        <p className="text-sm font-medium text-slate-600">Try a demo account</p>
+        <div className="mt-3 grid grid-cols-3 gap-2.5">
+          {DEMO_ACCOUNTS.map(({ label, email: demoEmail, icon: Icon }) => {
+            const selected = email === demoEmail;
+            return (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => handleQuickDemo(demoEmail)}
+                className={`flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-2 ${
+                  selected
+                    ? 'border-teal-600 bg-teal-50 text-teal-800'
+                    : 'border-slate-200 text-slate-600 hover:border-teal-300 hover:text-teal-800'
+                }`}
               >
-                Sign In
-              </Button>
-            </form>
-
-            {/* Quick Demo Switcher */}
-            <div className="mt-6 pt-6 border-t border-slate-100">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider text-center mb-3">
-                Quick Demo Role Switcher
-              </p>
-              <div className="grid grid-cols-3 gap-2">
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo('patient@aarogya.ai')}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-800 transition-colors"
-                >
-                  Patient
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo('doctor@aarogya.ai')}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-800 transition-colors"
-                >
-                  Doctor
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleQuickDemo('admin@aarogya.ai')}
-                  className="px-2 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-800 transition-colors"
-                >
-                  Admin
-                </button>
-              </div>
-            </div>
-
-            <div className="mt-6 text-center text-xs text-slate-500">
-              Don't have an account?{' '}
-              <Link to="/register" className="font-bold text-teal-600 hover:text-teal-700">
-                Register here
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
+                <Icon className="h-5 w-5" />
+                {label}
+              </button>
+            );
+          })}
+        </div>
       </div>
-    </div>
+
+      <p className="mt-8 text-sm text-slate-600">
+        Don't have an account?{' '}
+        <Link to="/register" className="font-semibold text-teal-700 hover:text-teal-800 hover:underline">
+          Register here
+        </Link>
+      </p>
+    </AuthLayout>
   );
 };

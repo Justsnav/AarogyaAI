@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Stethoscope, Plus, Trash2, ShieldCheck, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { usePrescription } from '../../hooks/usePrescription';
 import { useToast } from '../../context/ToastContext';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Input } from '../../components/common/Input';
@@ -61,17 +62,10 @@ export const RxCreator = () => {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100">
-            <Stethoscope className="w-7 h-7" />
-          </div>
-          PGx Clinical Prescription Writer
-        </h1>
-        <p className="text-slate-500 text-sm mt-1">
-          Generate digital prescriptions. All entered medications undergo automatic genomic safety screening against the patient's VCF profile.
-        </p>
-      </div>
+      <PageHeader
+        title="Write a prescription"
+        description="Each medicine is checked against the patient's genes when you issue it."
+      />
 
       <Card className="shadow-lg">
         <CardContent className="p-6 sm:p-8">
@@ -170,7 +164,7 @@ export const RxCreator = () => {
               className="w-full shadow-md"
               icon={CheckCircle2}
             >
-              Verify PGx Safety & Issue Digital Prescription
+              Check and issue prescription
             </Button>
           </form>
         </CardContent>

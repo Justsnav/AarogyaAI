@@ -1,6 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { CartProvider } from './context/CartContext';
 import { ToastProvider } from './context/ToastContext';
 
 // Layouts & Guards
@@ -14,6 +15,7 @@ import { Register } from './pages/auth/Register';
 // Patient Pages
 import { PatientDashboard } from './pages/patient/PatientDashboard';
 import { GenomicVault } from './pages/patient/GenomicVault';
+import { CartPage } from './pages/patient/CartPage';
 import { MedicineShopping } from './pages/patient/MedicineShopping';
 import { PrescriptionsPage } from './pages/patient/PrescriptionsPage';
 import { AppointmentsPage } from './pages/patient/AppointmentsPage';
@@ -28,12 +30,16 @@ import { GenomicReports } from './pages/doctor/GenomicReports';
 
 // Admin Pages
 import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { AdminUsers } from './pages/admin/AdminUsers';
+import { AdminAuditLogs } from './pages/admin/AdminAuditLogs';
+import { AdminGeneDatabase } from './pages/admin/AdminGeneDatabase';
 
 export default function App() {
   return (
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
+          <CartProvider>
           <Routes>
             {/* Public Auth Routes */}
             <Route path="/login" element={<Login />} />
@@ -50,6 +56,7 @@ export default function App() {
                 <Route path="/ml-lab" element={<MlPrecisionLab />} />
                 <Route path="/genomic-vault" element={<GenomicVault />} />
                 <Route path="/medicine-shopping" element={<MedicineShopping />} />
+                <Route path="/cart" element={<CartPage />} />
                 <Route path="/prescriptions" element={<PrescriptionsPage />} />
                 <Route path="/appointments" element={<AppointmentsPage />} />
                 <Route path="/safety-history" element={<SafetyHistoryPage />} />
@@ -66,9 +73,9 @@ export default function App() {
                 {/* Admin Portal Routes */}
                 <Route element={<RoleGuard allowedRoles={['ADMIN']} />}>
                   <Route path="/admin/dashboard" element={<AdminDashboard />} />
-                  <Route path="/admin/users" element={<AdminDashboard />} />
-                  <Route path="/admin/audit-logs" element={<AdminDashboard />} />
-                  <Route path="/admin/pgx-database" element={<AdminDashboard />} />
+                  <Route path="/admin/users" element={<AdminUsers />} />
+                  <Route path="/admin/audit-logs" element={<AdminAuditLogs />} />
+                  <Route path="/admin/pgx-database" element={<AdminGeneDatabase />} />
                 </Route>
               </Route>
             </Route>
@@ -76,6 +83,7 @@ export default function App() {
             {/* Fallback redirect */}
             <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
+          </CartProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

@@ -56,7 +56,7 @@ export const Badge = ({
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full ${sizeStyles[size]} ${appliedStyle} ${className}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full ${sizeStyles[size]} ${appliedStyle} ${className}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full ${appliedDotColor}`} />}
       {children}

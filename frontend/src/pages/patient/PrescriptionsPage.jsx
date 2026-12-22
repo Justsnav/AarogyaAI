@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { FileText, ShieldCheck, ShieldAlert, UserCheck, Calendar, CheckCircle2 } from 'lucide-react';
 import { usePatient } from '../../hooks/usePatient';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 
@@ -13,17 +14,10 @@ export const PrescriptionsPage = () => {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100">
-            <FileText className="w-7 h-7" />
-          </div>
-          Clinical Prescriptions
-        </h1>
-        <p className="text-slate-500 text-sm mt-1">
-          View prescriptions issued by your attending physician, complete with PGx safety verification seals.
-        </p>
-      </div>
+      <PageHeader
+        title="Prescriptions"
+        description="Prescriptions issued by your doctor, with their gene check result."
+      />
 
       <div className="space-y-6">
         {prescriptions.length > 0 ? (

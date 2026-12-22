@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Dna, Upload, FileText, CheckCircle2, AlertTriangle, ShieldCheck, RefreshCw, Zap } from 'lucide-react';
 import { useGenomicAnalysis } from '../../hooks/useGenomicAnalysis';
+import { PageHeader } from '../../components/common/PageHeader';
+import { phenotypeVariant } from '../../utils/genomics';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -16,8 +18,11 @@ chr10	94781859	rs4244285	G	A	.	PASS	GENE=CYP2C19;STAR=*2;RS=rs4244285;IMPACT=Spl
 chr22	42128945	rs3892097	C	T	.	PASS	GENE=CYP2D6;STAR=*4;RS=rs3892097;IMPACT=Splice mutation	GT	1/1
 chr12	21178615	rs4149056	T	C	.	PASS	GENE=SLCO1B1;STAR=*5;RS=rs4149056;IMPACT=Transporter defect	GT	1/1`;
 
+const VARIANTS_PER_PAGE = 20;
+
 export const GenomicVault = () => {
   const { analysis, loading, fetchMyGenomicProfile, uploadVcfFile, uploadVcfText } = useGenomicAnalysis();
+  const [visibleVariants, setVisibleVariants] = useState(VARIANTS_PER_PAGE);
   const [selectedFile, setSelectedFile] = useState(null);
 
   useEffect(() => {
@@ -47,23 +52,16 @@ export const GenomicVault = () => {
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Page Header */}
-      <div>
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100">
-            <Dna className="w-7 h-7" />
-          </div>
-          Genomic Vault
-        </h1>
-        <p className="text-slate-500 text-sm mt-1">
-          Upload and manage your VCF (Variant Call Format) files to generate your pharmacogenomic metabolizer profile.
-        </p>
-      </div>
+      <PageHeader
+        title="Your DNA report"
+        description="Upload a VCF file from your lab. We read the genes that affect how medicines work for you."
+      />
 
       {/* Upload Card */}
       <Card className="border-teal-100 shadow-md">
         <CardHeader
-          title="Upload Genetic File (.VCF)"
-          subtitle="Supports VCF 4.1/4.2 pharmacogenomic panels"
+          title="Upload DNA file"
+          subtitle="VCF format (.vcf or .txt)"
           action={
             <Button
               variant="secondary"
@@ -72,7 +70,7 @@ export const GenomicVault = () => {
               onClick={handleQuickLoadSample}
               loading={loading}
             >
-              Load Sample High-Risk VCF
+              Load sample file
             </Button>
           }
         />
@@ -91,10 +89,7 @@ export const GenomicVault = () => {
                   <Upload className="w-6 h-6" />
                 </div>
                 <p className="text-sm font-bold text-slate-800">
-                  {selectedFile ? selectedFile.name : 'Click to select VCF file or drag & drop'}
-                </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  Supports standard whole exome / targeted PGx VCF files (.vcf, .txt)
+                  {selectedFile ? selectedFile.name : 'Click to choose a file'}
                 </p>
               </label>
             </div>
@@ -102,7 +97,7 @@ export const GenomicVault = () => {
             {selectedFile && (
               <div className="flex justify-end">
                 <Button type="submit" variant="primary" loading={loading} icon={CheckCircle2}>
-                  Parse & Analyze VCF Profile
+                  Upload and read file
                 </Button>
               </div>
             )}
@@ -113,7 +108,7 @@ export const GenomicVault = () => {
       {/* Current Analyzed Profile */}
       {analysis && (
         <div className="space-y-6">
-          <Alert type="success" title="Active Genomic Profile Loaded">
+          <Alert type="success" title="DNA file read">
             {analysis.clinicalImpactSummary || 'Genomic analysis complete.'}
           </Alert>
 
@@ -147,21 +142,15 @@ export const GenomicVault = () => {
           {/* Diplotype / Metabolizer Status Panel */}
           {diplotypes.length > 0 && (
             <Card>
-              <CardHeader title="Metabolizer Phenotypes & Diplotypes" />
+              <CardHeader title="Gene results" />
               <CardContent className="p-6">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
                   {diplotypes.map((item, idx) => (
                     <div key={idx} className="p-4 rounded-xl border border-slate-200 bg-white space-y-2 shadow-xs">
                       <div className="flex items-center justify-between">
                         <span className="font-extrabold text-base text-slate-900">{item.gene}</span>
                         <Badge
-                          variant={
-                            item.phenotype?.includes('Poor')
-                              ? 'critical'
-                              : item.phenotype?.includes('Intermediate')
-                              ? 'warning'
-                              : 'safe'
-                          }
+                          variant={phenotypeVariant(item.phenotype)}
                           size="sm"
                         >
                           {item.phenotype}
@@ -170,7 +159,7 @@ export const GenomicVault = () => {
                       <div className="text-xs font-mono font-semibold text-teal-800 bg-teal-50 px-2.5 py-1 rounded-md inline-block">
                         Diplotype: {item.diplotype}
                       </div>
-                      <p className="text-xs text-slate-600 leading-relaxed pt-1">
+                      <p className="text-xs text-slate-600 leading-relaxed pt-1 line-clamp-3" title={item.clinicalRecommendation}>
                         {item.clinicalRecommendation}
                       </p>
                     </div>
@@ -183,10 +172,10 @@ export const GenomicVault = () => {
           {/* Detailed Variant Table */}
           {variants.length > 0 && (
             <Card>
-              <CardHeader title="Detected Variants Breakdown" subtitle={`${variants.length} variant(s) extracted from VCF`} />
+              <CardHeader title="All variants in the file" subtitle={`${variants.length} variant(s) extracted from VCF`} />
               <CardContent className="p-0 sm:p-6">
                 <Table headers={['Gene', 'Star Allele', 'rsID', 'Genotype / Zygosity', 'Impact']}>
-                  {variants.map((v, i) => (
+                  {variants.slice(0, visibleVariants).map((v, i) => (
                     <TableRow key={i}>
                       <TableCell className="font-bold text-slate-900">{v.gene}</TableCell>
                       <TableCell className="font-mono text-teal-700 font-semibold">{v.starAllele || 'N/A'}</TableCell>
@@ -200,6 +189,16 @@ export const GenomicVault = () => {
                     </TableRow>
                   ))}
                 </Table>
+                {variants.length > visibleVariants && (
+                  <div className="flex flex-col items-center gap-3 p-6 sm:pb-0">
+                    <p className="text-sm text-slate-600">
+                      Showing {visibleVariants} of {variants.length} variants
+                    </p>
+                    <Button variant="outline" size="sm" onClick={() => setVisibleVariants((n) => n + VARIANTS_PER_PAGE)}>
+                      Show more variants
+                    </Button>
+                  </div>
+                )}
               </CardContent>
             </Card>
           )}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Activity, FileText, CheckCircle2, Download } from 'lucide-react';
 import { reportService } from '../../services/reportService';
 import { useToast } from '../../context/ToastContext';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -29,22 +30,15 @@ export const GenomicReports = () => {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100">
-              <Activity className="w-7 h-7" />
-            </div>
-            Clinical Genomic Reports
-          </h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Generate and review structured CPIC-guided PGx clinical reports.
-          </p>
-        </div>
-        <Button variant="primary" loading={loading} onClick={handleGenerateReport} icon={FileText}>
-          Generate Comprehensive Report
+      <PageHeader
+        title="Reports"
+        description="Create a clinical report from gene results."
+        action={
+          <Button variant="primary" loading={loading} onClick={handleGenerateReport} icon={FileText}>
+          Create report
         </Button>
-      </div>
+        }
+      />
 
       {report && (
         <Card className="shadow-lg border-teal-100">

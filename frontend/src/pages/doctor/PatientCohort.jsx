@@ -1,5 +1,6 @@
 import React from 'react';
 import { Users, Dna, FileText } from 'lucide-react';
+import { PageHeader } from '../../components/common/PageHeader';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Table, TableRow, TableCell } from '../../components/common/Table';
@@ -13,17 +14,10 @@ export const PatientCohort = () => {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      <div>
-        <h1 className="text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-          <div className="p-2.5 rounded-2xl bg-teal-50 text-teal-600 border border-teal-100">
-            <Users className="w-7 h-7" />
-          </div>
-          Patient Cohort Directory
-        </h1>
-        <p className="text-slate-500 text-sm mt-1">
-          Monitor your assigned patient population and their active pharmacogenomic risk flags.
-        </p>
-      </div>
+      <PageHeader
+        title="Patients"
+        description="Your patients and their gene risk flags."
+      />
 
       <Card>
         <CardContent className="p-0 sm:p-6">

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { Users, FileText, ShieldAlert, Stethoscope, ArrowRight, Dna, Activity } from 'lucide-react';
 import { doctorService } from '../../services/doctorService';
 import { useAuth } from '../../hooks/useAuth';
+import { HeroBanner } from '../../components/common/HeroBanner';
+import { GenotypeSummary } from '../../components/common/GenotypeSummary';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
@@ -32,25 +34,16 @@ export const DoctorDashboard = () => {
 
   return (
     <div className="space-y-8 animate-fade-in">
-      {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <Badge variant="teal" size="sm" className="mb-2">
-              Clinical Geneticist Console
-            </Badge>
-            <h1 className="text-3xl font-black tracking-tight">{user?.name || 'Dr. Priya Mukherjee'}</h1>
-            <p className="text-slate-300 text-sm mt-1">
-              Precision Pharmacogenomics Consultation & Prescription Portal
-            </p>
-          </div>
-          <Link to="/doctor/prescriptions/new">
-            <Button variant="primary" size="lg" icon={Stethoscope}>
-              Issue PGx Prescription
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <HeroBanner
+        title={user?.name || 'Doctor'}
+        description="Review genomic submissions and issue prescriptions that are checked against each patient's genes."
+      >
+        <Link to="/doctor/prescriptions/new">
+          <Button variant="secondary" size="lg" icon={Stethoscope}>
+            Write a prescription
+          </Button>
+        </Link>
+      </HeroBanner>
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
@@ -81,7 +74,7 @@ export const DoctorDashboard = () => {
         <Card hover>
           <CardContent className="p-6">
             <div className="flex justify-between items-center">
-              <span className="text-xs font-bold uppercase text-slate-500">PGx Risk Warnings</span>
+              <span className="text-xs font-bold uppercase text-slate-500">Gene risk warnings</span>
               <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
                 <ShieldAlert className="w-5 h-5" />
               </div>
@@ -94,8 +87,8 @@ export const DoctorDashboard = () => {
       {/* Recent Genomic Patient Panel */}
       <Card>
         <CardHeader
-          title="Recent Patient Genomic Submissions"
-          subtitle="VCF analyses ready for clinical sign-off"
+          title="Recent DNA files"
+          subtitle="Ready for your review"
           action={
             <Link to="/doctor/patients">
               <Button variant="outline" size="sm" icon={ArrowRight}>
@@ -115,11 +108,11 @@ export const DoctorDashboard = () => {
                     </div>
                     <div>
                       <h4 className="font-bold text-sm text-slate-900">{item.patient?.name || 'Patient'}</h4>
-                      <p className="text-xs font-mono text-slate-500 mt-0.5">{item.genotypeSummary}</p>
+                      <GenotypeSummary summary={item.genotypeSummary} className="mt-1.5" />
                     </div>
                   </div>
-                  <Badge variant="critical" size="sm">
-                    {item.variantsCount} High-Risk Variants
+                  <Badge variant="neutral" size="sm">
+                    {item.variantsCount} variants read
                   </Badge>
                 </div>
               ))}

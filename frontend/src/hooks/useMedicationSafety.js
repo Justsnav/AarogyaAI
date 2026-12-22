@@ -20,9 +20,9 @@ export const useMedicationSafety = () => {
       setSafetyResult(result);
 
       if (result.safetyColor === 'green' && result.allowPurchase) {
-        showToast(`${requestedMedication} has a green PGx guideline result.`, 'success');
+        showToast(`${requestedMedication} suits your genes. Added to cart.`, 'success');
       } else if (result.allowPurchase) {
-        showToast(`${requestedMedication} has no green PGx clearance; the order request will continue without a pharmacogenomic recommendation.`, 'warning');
+        showToast(`${requestedMedication} added to cart. There is no gene guidance for it, so this is not a safety clearance.`, 'warning');
       } else {
         setInterceptModalOpen(true);
       }
