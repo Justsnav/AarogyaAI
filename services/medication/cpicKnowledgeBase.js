@@ -19,7 +19,7 @@ export const CPIC_RULES = [
   {
     drugName: 'Codeine',
     gene: 'CYP2D6',
-    conflicts: ['Poor Metabolizer', 'Ultrarapid Metabolizer', '*4/*4', '*1/*4', '*1xN'],
+    conflicts: ['Poor Metabolizer', 'Ultrarapid Metabolizer', '*4/*4', '*1/*4', '*1xN', '*1x2', '*1x3', '*2x2'],
     riskLevel: 'Critical',
     allowPurchase: false,
     cpicGuidelineLevel: 'Level A',
@@ -67,7 +67,7 @@ export const CPIC_RULES = [
   {
     drugName: 'Fluorouracil',
     gene: 'DPYD',
-    conflicts: ['Poor Metabolizer', 'Intermediate Metabolizer', '*2A/*2A', '*1/*2A'],
+    conflicts: ['Poor Metabolizer', 'Intermediate Metabolizer', '*2A/*2A', '*1/*2A', '(*2A)', 'c.1905+1G>A'],
     riskLevel: 'Critical',
     allowPurchase: false,
     cpicGuidelineLevel: 'Level A',

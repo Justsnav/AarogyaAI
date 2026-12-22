@@ -50,9 +50,15 @@ function normalizeReport(report) {
     };
   }).filter(gene => gene.gene);
 
-  const recommendations = Object.values(report.drugs || {}).flatMap(drug =>
+  // PharmCAT nests drugs by annotation source first ("CPIC Guideline Annotation",
+  // "DPWG Guideline Annotation", ...), so descend one level before reading each drug.
+  const drugEntries = Object.values(report.drugs || {})
+    .flatMap(group => (group && typeof group === 'object' ? Object.values(group) : []));
+
+  const recommendations = drugEntries.flatMap(drug =>
     // Keep the application scoped to CPIC even when PharmCAT's CLI emits all sources.
-    (drug.guidelines || []).filter(guideline => String(guideline.source || '').toUpperCase() === 'CPIC').flatMap(guideline =>
+    // PharmCAT reports the source as "CPIC_GUIDELINE", not a bare "CPIC".
+    (drug.guidelines || []).filter(guideline => String(guideline.source || '').toUpperCase().startsWith('CPIC')).flatMap(guideline =>
       (guideline.annotations || []).map(annotation => ({
         drug: drug.name || drug.drugName,
         source: guideline.source || drug.source || 'PharmCAT',

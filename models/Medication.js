@@ -24,9 +24,12 @@ const MedicationSchema = new mongoose.Schema({
     required: true,
   },
   price: {
-    type: Number,
+    type: Number, // INR, for one pack
     required: true,
-    default: 19.99,
+    min: 0,
+  },
+  packSize: {
+    type: String, // e.g. 'Strip of 15 tablets'
   },
   dosageForm: {
     type: String,

@@ -1,0 +1,29 @@
+##fileformat=VCFv4.2
+##source=PharmCAT allele definitions
+##fileDate=2023-02-03T08:20:52.044-08:00
+##contig=<ID=chr1,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr2,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr4,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr6,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr7,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr8,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr10,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr11,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr12,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr13,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr16,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr19,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chr22,assembly=GRCh38.p14,species="Homo sapiens">
+##contig=<ID=chrX,assembly=GRCh38.p14,species="Homo sapiens">
+##FILTER=<ID=PASS,Description="All filters passed">
+##INFO=<ID=PX,Number=.,Type=String,Description="Gene">
+##INFO=<ID=POI,Number=0,Type=Flag,Description="Position of Interest but not part of an allele definition">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##INFO=<ID=GENE,Number=1,Type=String,Description="Pharmacogene symbol">
+##INFO=<ID=STAR,Number=1,Type=String,Description="Star-allele diplotype call for this gene">
+##INFO=<ID=RS,Number=1,Type=String,Description="dbSNP reference SNP identifier">
+##INFO=<ID=IMPACT,Number=1,Type=String,Description="Functional consequence of the call">
+##DEMO_NOTE=No pharmacogene was sequenced. The app must say the genes could not be read.
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	DEMO_PATIENT_08
+chr1	11796321	rs1801133	G	A	.	PASS	GENE=MTHFR;STAR=677C>T;RS=rs1801133;IMPACT=Folate_metabolism_not_a_prescribing_gene	GT	1/1
+chr16	88784353	rs1050450	C	T	.	PASS	GENE=GPX1;STAR=Pro198Leu;RS=rs1050450;IMPACT=Antioxidant_enzyme_no_prescribing_guideline	GT	0/1

@@ -10,16 +10,16 @@ const Icons = {
 };
 
 const MEDICINES = [
-  { id: 1, name: 'Clopidogrel', description: 'Antiplatelet medication used to reduce the risk of heart disease and stroke.', price: '$24.99' },
-  { id: 2, name: 'Codeine', description: 'Opiate used to treat pain, as a cough medicine, and for diarrhea.', price: '$15.50' },
-  { id: 3, name: 'Aspirin', description: 'Medication used to reduce pain, fever, or inflammation.', price: '$8.99' },
-  { id: 4, name: 'Simvastatin', description: 'Lipid-lowering medication used along with exercise, diet, and weight loss.', price: '$32.00' },
-  { id: 5, name: 'Amoxicillin', description: 'Antibiotic used to treat a number of bacterial infections.', price: '$12.00' },
-  { id: 6, name: 'Lisinopril', description: 'Used to treat high blood pressure, heart failure, and after heart attacks.', price: '$18.50' },
-  { id: 7, name: 'Metformin', description: 'First-line medication for the treatment of type 2 diabetes.', price: '$10.25' },
-  { id: 8, name: 'Levothyroxine', description: 'Used to treat thyroid hormone deficiency.', price: '$14.99' },
-  { id: 9, name: 'Omeprazole', description: 'Used in the treatment of gastroesophageal reflux disease (GERD).', price: '$22.00' },
-  { id: 10, name: 'Albuterol', description: 'Used to treat asthma, including asthma attacks, and COPD.', price: '$28.00' },
+  { id: 1, name: 'Clopidogrel', description: 'Antiplatelet medication used to reduce the risk of heart disease and stroke.', price: '₹107.41' },
+  { id: 2, name: 'Codeine', description: 'Opiate used to treat pain, as a cough medicine, and for diarrhea.', price: '₹64.00' },
+  { id: 3, name: 'Aspirin', description: 'Medication used to reduce pain, fever, or inflammation.', price: '₹5.29' },
+  { id: 4, name: 'Simvastatin', description: 'Lipid-lowering medication used along with exercise, diet, and weight loss.', price: '₹73.13' },
+  { id: 5, name: 'Amoxicillin', description: 'Antibiotic used to treat a number of bacterial infections.', price: '₹60.94' },
+  { id: 6, name: 'Lisinopril', description: 'Used to treat high blood pressure, heart failure, and after heart attacks.', price: '₹87.12' },
+  { id: 7, name: 'Metformin', description: 'First-line medication for the treatment of type 2 diabetes.', price: '₹19.59' },
+  { id: 8, name: 'Levothyroxine', description: 'Used to treat thyroid hormone deficiency.', price: '₹132.02' },
+  { id: 9, name: 'Omeprazole', description: 'Used in the treatment of gastroesophageal reflux disease (GERD).', price: '₹61.22' },
+  { id: 10, name: 'Albuterol', description: 'Used to treat asthma, including asthma attacks, and COPD.', price: '₹169.88' },
 ];
 
 function App() {

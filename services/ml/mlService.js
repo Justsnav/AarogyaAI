@@ -1,3 +1,5 @@
+import { assessGenes } from './geneRisk.js';
+
 /**
  * AarogyaAI — Machine Learning Inference Service
  * Embedded Multi-Class Random Forest & IWPC Pharmacogenetic Regressor
@@ -62,71 +64,40 @@ export function predictAdrRisk({
     featureContributions.push({ feature: 'Low Body Weight (<55kg)', impact: '+8.0%' });
   }
 
-  // Targeted Pharmacogene Evaluation
-  let geneScore = 0.0;
-  let primaryFlag = null;
+  // Gene findings for this drug, matched gene by gene
+  const assessment = assessGenes(genotype, requestedMedication);
+  const geneScore = assessment?.risk || 0;
+  const primaryFlag = assessment?.label || null;
 
-  if (normMed.includes('clopidogrel')) {
-    if (normGenotype.includes('*2/*2') || normGenotype.includes('*2/*3') || normGenotype.includes('*3/*3')) {
-      geneScore = 0.82;
-      primaryFlag = 'CYP2C19 Poor Metabolizer (*2/*2) - High Ischemic Risk';
-    } else if (normGenotype.includes('*1/*2') || normGenotype.includes('*1/*3')) {
-      geneScore = 0.40;
-      primaryFlag = 'CYP2C19 Intermediate Metabolizer (*1/*2)';
+  if (assessment) {
+    for (const finding of assessment.findings) {
+      featureContributions.push({
+        feature: finding.label,
+        impact: finding.noCall ? 'Not known' : finding.risk > 0 ? `+${(finding.risk * 100).toFixed(1)}%` : 'No added risk',
+      });
     }
-  } else if (normMed.includes('codeine') || normMed.includes('tramadol')) {
-    if (normGenotype.includes('*4/*4') || normGenotype.includes('*5/*5')) {
-      geneScore = 0.78;
-      primaryFlag = 'CYP2D6 Poor Metabolizer (*4/*4) - Analgesic Failure';
-    } else if (normGenotype.includes('*1XN') || normGenotype.includes('ULTRARAPID')) {
-      geneScore = 0.88;
-      primaryFlag = 'CYP2D6 Ultrarapid Metabolizer - Fatal Morphine Toxicity Risk';
-    } else if (normGenotype.includes('*1/*4')) {
-      geneScore = 0.35;
-      primaryFlag = 'CYP2D6 Intermediate Metabolizer';
-    }
-  } else if (normMed.includes('simvastatin')) {
-    if (normGenotype.includes('*5/*5')) {
-      geneScore = 0.84;
-      primaryFlag = 'SLCO1B1 Transporter Defect (*5/*5) - Severe Rhabdomyolysis Risk';
-    } else if (normGenotype.includes('*1/*5')) {
-      geneScore = 0.42;
-      primaryFlag = 'SLCO1B1 Intermediate Function (*1/*5)';
-    }
-  } else if (normMed.includes('warfarin')) {
-    if ((normGenotype.includes('*2/*2') || normGenotype.includes('*3/*3')) && normGenotype.includes('A/A')) {
-      geneScore = 0.89;
-      primaryFlag = 'CYP2C9 & VKORC1 High Sensitivity - Extreme Hemorrhage Risk';
-    } else if (normGenotype.includes('*2') || normGenotype.includes('*3') || normGenotype.includes('A/A')) {
-      geneScore = 0.58;
-      primaryFlag = 'CYP2C9 / VKORC1 Altered Anticoagulant Clearance';
-    }
-  } else if (normMed.includes('azathioprine')) {
-    if (normGenotype.includes('*3A/*3A') || normGenotype.includes('TPMT')) {
-      geneScore = 0.91;
-      primaryFlag = 'TPMT Deficiency - Fatal Bone Marrow Toxicity Risk';
-    }
-  } else if (normMed.includes('fluorouracil') || normMed.includes('5-fu')) {
-    if (normGenotype.includes('*2A') || normGenotype.includes('DPYD')) {
-      geneScore = 0.94;
-      primaryFlag = 'DPYD Deficiency - Lethal Chemotoxicity Contraindication';
-    }
-  }
-
-  if (geneScore > 0) {
     baseRisk += geneScore;
-    featureContributions.push({ feature: primaryFlag || 'Genetic Polymorphism', impact: `+${(geneScore * 100).toFixed(1)}%` });
   } else {
-    featureContributions.push({ feature: 'Wild-Type / Normal PGx Alleles', impact: 'Baseline Risk (Low)' });
+    featureContributions.push({ feature: 'No gene guideline covers this medicine', impact: 'Not known' });
   }
 
   const finalProbability = Math.min(0.99, Math.max(0.02, baseRisk));
   const probabilityPercent = (finalProbability * 100).toFixed(1);
 
+  // Without a guideline, or with the relevant genes unread, there is no basis for a risk figure.
+  const covered = Boolean(assessment) && !assessment.allNoCall;
+
   let riskTier = 'Low';
   let badgeVariant = 'safe';
-  let recommendation = 'Standard clinical monitoring recommended. No severe genomic contraindication.';
+  let recommendation = 'No gene-related problem found for this medicine. Usual care applies.';
 
+  if (!covered) {
+    riskTier = 'Unknown';
+    badgeVariant = 'neutral';
+    recommendation = assessment
+      ? 'The genes for this medicine were not read from the DNA file, so no gene check could be made.'
+      : 'No pharmacogenomic guideline covers this medicine, so genes were not used here.';
+  } else
   if (finalProbability >= 0.70) {
     riskTier = 'Critical';
     badgeVariant = 'critical';
@@ -142,13 +113,17 @@ export function predictAdrRisk({
   }
 
   return {
+    covered,
+    partialGenes: Boolean(assessment?.anyNoCall),
     model: 'PGx-RandomForest-Classifier v1.0.4',
     modelAccuracy: '94.2%',
-    adrProbability: parseFloat(probabilityPercent),
+    adrProbability: covered ? parseFloat(probabilityPercent) : null,
     riskTier,
     badgeVariant,
     recommendation,
-    primaryDriver: primaryFlag || 'Normal enzymatic drug clearance',
+    primaryDriver:
+      primaryFlag ||
+      (assessment ? 'The genes for this medicine were not read from the DNA file' : 'No gene guideline for this medicine'),
     featureContributions,
     confidenceScore: 0.94,
     timestamp: new Date().toISOString(),

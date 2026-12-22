@@ -3,6 +3,7 @@ import { evaluateGeminiSafety } from '../ai/geminiService.js';
 import MedicationSafetyResult from '../../models/MedicationSafetyResult.js';
 import Medication from '../../models/Medication.js';
 import { findPharmCATMedicationRecommendation } from '../genomic/pharmcatService.js';
+import { readGene } from '../ml/geneRisk.js';
 
 /**
  * Checks safety of a requested medication against a patient's genotype
@@ -64,9 +65,12 @@ export async function checkMedicationSafety({ patientId, genotype, requestedMedi
 
   let cpicHit = null;
   if (matchedRule) {
-    const geneConflict = matchedRule.conflicts.some(conflict =>
-      normalizedGenotype.includes(conflict.toUpperCase())
-    );
+    // Match the conflict against the diplotype of the rule's own gene only. Scanning the
+    // whole genotype string would let an unrelated gene's "*2/*2" trigger this rule.
+    const geneCall = (readGene(normalizedGenotype, matchedRule.gene) || '').toUpperCase();
+    const geneConflict = geneCall
+      ? matchedRule.conflicts.some(conflict => geneCall.includes(conflict.toUpperCase()))
+      : false;
 
     if (geneConflict) {
       cpicHit = {

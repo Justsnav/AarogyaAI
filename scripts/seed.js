@@ -11,6 +11,7 @@ import DrugGeneInteraction from '../models/DrugGeneInteraction.js';
 import VCFAnalysis from '../models/VCFAnalysis.js';
 import GenomicVariant from '../models/GenomicVariant.js';
 import { CPIC_RULES } from '../services/medication/cpicKnowledgeBase.js';
+import { MEDICATIONS } from '../data/medications.js';
 
 dotenv.config();
 
@@ -33,23 +34,7 @@ export async function seedDatabase() {
   }
 
   // 2. Seed Medications
-  const medicationsData = [
-    { name: 'Clopidogrel', genericName: 'Clopidogrel Bisulfate', category: 'Cardiology', description: 'Antiplatelet prodrug requiring CYP2C19 bioactivation to prevent arterial thrombosis and ischemic stroke.', price: 24.99, dosageForm: 'Tablet', standardStrength: '75mg', primaryGenes: ['CYP2C19'], rxRequired: true },
-    { name: 'Codeine', genericName: 'Codeine Phosphate', category: 'Pain Management', description: 'Opioid prodrug metabolized by CYP2D6 into active morphine for moderate-to-severe pain.', price: 15.50, dosageForm: 'Tablet', standardStrength: '30mg', primaryGenes: ['CYP2D6'], rxRequired: true },
-    { name: 'Simvastatin', genericName: 'Simvastatin', category: 'Cardiology', description: 'HMG-CoA reductase inhibitor for dyslipidemia; hepatic uptake mediated by SLCO1B1.', price: 32.00, dosageForm: 'Tablet', standardStrength: '20mg', primaryGenes: ['SLCO1B1'], rxRequired: true },
-    { name: 'Warfarin', genericName: 'Warfarin Sodium', category: 'Cardiology', description: 'Vitamin K antagonist oral anticoagulant with tight therapeutic index regulated by CYP2C9 and VKORC1.', price: 18.50, dosageForm: 'Tablet', standardStrength: '5mg', primaryGenes: ['CYP2C9', 'VKORC1'], rxRequired: true },
-    { name: 'Azathioprine', genericName: 'Azathioprine', category: 'Immunology', description: 'Immunosuppressive thiopurine prodrug metabolized by TPMT and NUDT15.', price: 45.00, dosageForm: 'Tablet', standardStrength: '50mg', primaryGenes: ['TPMT'], rxRequired: true },
-    { name: 'Fluorouracil', genericName: '5-Fluorouracil (5-FU)', category: 'Oncology', description: 'Antimetabolite chemotherapy agent degraded primarily by the DPYD enzyme.', price: 120.00, dosageForm: 'Injection', standardStrength: '500mg/10mL', primaryGenes: ['DPYD'], rxRequired: true },
-    { name: 'Omeprazole', genericName: 'Omeprazole Magnesium', category: 'Gastroenterology', description: 'Proton pump inhibitor for gastroesophageal reflux disease and peptic ulcers, cleared by CYP2C19.', price: 22.00, dosageForm: 'Capsule', standardStrength: '20mg', primaryGenes: ['CYP2C19'], rxRequired: false },
-    { name: 'Aspirin', genericName: 'Acetylsalicylic Acid', category: 'Cardiology', description: 'Cyclooxygenase inhibitor used for pain, inflammation, and cardioprotection.', price: 8.99, dosageForm: 'Tablet', standardStrength: '81mg', primaryGenes: [], rxRequired: false },
-    { name: 'Amoxicillin', genericName: 'Amoxicillin Trihydrate', category: 'Infectious Disease', description: 'Broad-spectrum penicillin antibiotic used for bacterial infections.', price: 12.00, dosageForm: 'Capsule', standardStrength: '500mg', primaryGenes: [], rxRequired: true },
-    { name: 'Metformin', genericName: 'Metformin Hydrochloride', category: 'Endocrinology', description: 'First-line biguanide oral antihyperglycemic agent for type 2 diabetes.', price: 10.25, dosageForm: 'Tablet', standardStrength: '500mg', primaryGenes: [], rxRequired: true },
-    { name: 'Lisinopril', genericName: 'Lisinopril', category: 'Cardiology', description: 'ACE inhibitor used to treat hypertension and congestive heart failure.', price: 18.50, dosageForm: 'Tablet', standardStrength: '10mg', primaryGenes: [], rxRequired: true },
-    { name: 'Levothyroxine', genericName: 'Levothyroxine Sodium', category: 'Endocrinology', description: 'Synthetic thyroid hormone replacement for hypothyroidism.', price: 14.99, dosageForm: 'Tablet', standardStrength: '50mcg', primaryGenes: [], rxRequired: true },
-    { name: 'Albuterol', genericName: 'Albuterol Sulfate', category: 'Pulmonology', description: 'Short-acting beta2-adrenergic agonist bronchodilator for asthma relief.', price: 28.00, dosageForm: 'Inhaler', standardStrength: '90mcg/actuation', primaryGenes: [], rxRequired: true },
-  ];
-
-  for (const med of medicationsData) {
+  for (const med of MEDICATIONS) {
     await Medication.findOneAndUpdate({ name: med.name }, med, { upsert: true, new: true });
   }
 

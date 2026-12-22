@@ -37,7 +37,10 @@ export const createOrder = async (req, res, next) => {
     for (const item of items) {
       const medication = await Medication.findById(item.medicationId || item.id);
       const drugName = medication ? medication.name : (item.name || item.drugName);
-      const unitPrice = medication ? medication.price : (item.price || 19.99);
+      const unitPrice = medication ? medication.price : item.price;
+      if (!Number.isFinite(unitPrice)) {
+        return res.status(400).json({ success: false, message: `No price available for ${drugName || 'this medicine'}` });
+      }
       const quantity = item.quantity || 1;
       const itemTotal = unitPrice * quantity;
       totalAmount += itemTotal;
